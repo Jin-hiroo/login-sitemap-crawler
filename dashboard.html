@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>サイトマップ作成</title>
+  <link rel="icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="dashboard.css">
+  <script type="module" src="dashboard.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon.svg" alt="" width="28" height="28">
+      <div>
+        <h1>ログイン後サイトマップ</h1>
+        <p class="sub">ログイン済みのセッションでサイトをたどり、サイトマップを作成します</p>
+      </div>
+    </div>
+    <span id="statusPill" class="pill" data-state="idle">待機中</span>
+  </header>
+
+  <main>
+    <div id="banner" class="banner" hidden>
+      <span id="bannerText"></span>
+      <button type="button" id="bannerClose" class="ghost small" aria-label="閉じる">×</button>
+    </div>
+
+    <section class="card" id="savedCard" hidden>
+      <div class="saved">
+        <div>
+          <h2>前回の結果</h2>
+          <p id="savedSummary" class="muted"></p>
+        </div>
+        <div class="actions">
+          <button type="button" id="savedOpen">表示する</button>
+          <button type="button" id="savedDelete" class="ghost">削除</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="setupCard">
+      <h2>クロール設定</h2>
+      <form id="form" autocomplete="off" novalidate>
+        <label class="field wide">
+          <span>開始URL</span>
+          <input id="startUrl" type="url" required placeholder="https://example.com/dashboard">
+        </label>
+        <p id="scopeHint" class="hint"></p>
+
+        <fieldset class="modes">
+          <legend>取得方法</legend>
+          <label class="mode">
+            <input type="radio" name="mode" value="fetch" checked>
+            <span><b>高速</b>：HTMLを取得してリンクを解析します。通常はこちら。</span>
+          </label>
+          <label class="mode">
+            <input type="radio" name="mode" value="render">
+            <span><b>レンダリング</b>：各ページをタブで表示し、JavaScriptで生成されるリンクも拾います。SPA向け。時間がかかります。</span>
+          </label>
+        </fieldset>
+
+        <div class="grid">
+          <label class="field"><span>最大ページ数</span><input id="maxPages" type="number" min="1" max="100000"></label>
+          <label class="field"><span>最大階層</span><input id="maxDepth" type="number" min="0" max="100"></label>
+          <label class="field"><span>同時リクエスト数</span><input id="concurrency" type="number" min="1" max="6"></label>
+          <label class="field"><span>リクエスト間隔 (ms)</span><input id="delayMs" type="number" min="0" max="60000" step="50"></label>
+        </div>
+
+        <details class="advanced">
+          <summary>詳細設定</summary>
+          <div class="grid">
+            <label class="field"><span>パス制限（この配下のみ）</span><input id="pathPrefix" type="text" placeholder="/app/"></label>
+            <label class="field"><span>タイムアウト (ms)</span><input id="timeoutMs" type="number" min="1000" max="120000" step="1000"></label>
+            <label class="field"><span>表示後の待ち時間 (ms)<small>レンダリング時。裏のタブはタイマーが1秒単位になるため1000以上推奨</small></span><input id="renderWaitMs" type="number" min="0" max="30000" step="100"></label>
+            <label class="field"><span>連続失敗で一時停止</span><input id="failLimit" type="number" min="1" max="50"></label>
+          </div>
+          <div class="checks">
+            <label><input id="ignoreQuery" type="checkbox"> クエリ文字列（?以降）を無視する</label>
+            <label><input id="keepHashRoutes" type="checkbox"> <code>#/</code> <code>#!</code> のハッシュルートを別ページとして扱う（レンダリング時）</label>
+            <label><input id="skipUnsafeLinks" type="checkbox"> <code>data-method</code> や確認ダイアログ付きのリンクをたどらない</label>
+            <label><input id="blockNonGet" type="checkbox"> クロール用タブ内のPOSTなどGET以外の送信を遮断する（レンダリングでデータが表示されないときはオフに）</label>
+            <label><input id="closeWorkerTab" type="checkbox"> 完了したらクロール用タブを閉じる</label>
+          </div>
+          <div class="grid two">
+            <label class="field"><span>除外URLパターン<small>正規表現・1行に1つ</small></span><textarea id="excludeUrl" rows="4" spellcheck="false"></textarea></label>
+            <label class="field"><span>除外するリンクテキスト<small>正規表現・1行に1つ</small></span><textarea id="excludeText" rows="4" spellcheck="false"></textarea></label>
+            <label class="field"><span>対象URLパターン<small>空なら全て。指定時は一致するURLのみ</small></span><textarea id="includeUrl" rows="3" spellcheck="false"></textarea></label>
+            <label class="field"><span>無視するクエリパラメータ<small>末尾 * で前方一致</small></span><textarea id="ignoredParams" rows="3" spellcheck="false"></textarea></label>
+            <label class="field"><span>ログインページ判定<small>リダイレクト先のパスに一致したらセッション切れ</small></span><textarea id="loginPattern" rows="2" spellcheck="false"></textarea></label>
+            <label class="field"><span>ファイルとして扱う拡張子<small>取得せず一覧にのみ記録</small></span><textarea id="fileExts" rows="2" spellcheck="false"></textarea></label>
+          </div>
+          <button type="button" id="resetBtn" class="ghost small">詳細設定を初期値に戻す</button>
+        </details>
+
+        <div id="formErrors" class="errors" role="alert"></div>
+
+        <div class="actions controls">
+          <button type="submit" id="startBtn" class="primary">クロール開始</button>
+          <button type="button" id="pauseBtn">一時停止</button>
+          <button type="button" id="resumeBtn">再開</button>
+          <button type="button" id="stopBtn" class="danger">停止</button>
+        </div>
+        <p class="hint">ログアウトや削除のリンクは既定で除外します。GETリクエストのみ送信し、フォームは送信しません。</p>
+      </form>
+    </section>
+
+    <section class="card" id="progressCard">
+      <div class="stats">
+        <div class="stat"><span class="num" id="sFetched">0</span><span class="lbl">取得</span></div>
+        <div class="stat"><span class="num" id="sQueued">0</span><span class="lbl">待機中</span></div>
+        <div class="stat ok"><span class="num" id="sOk">0</span><span class="lbl">正常 (2xx)</span></div>
+        <div class="stat redirect"><span class="num" id="sRedirect">0</span><span class="lbl">リダイレクト</span></div>
+        <div class="stat err"><span class="num" id="sErr">0</span><span class="lbl">エラー・4xx/5xx</span></div>
+        <div class="stat muted"><span class="num" id="sExcluded">0</span><span class="lbl">除外</span></div>
+        <div class="stat"><span class="num" id="sFiles">0</span><span class="lbl">ファイル</span></div>
+        <div class="stat"><span class="num" id="sElapsed">0:00</span><span class="lbl">経過時間</span></div>
+      </div>
+      <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+      <p id="currentLine" class="current"></p>
+    </section>
+
+    <section class="card" id="resultsCard">
+      <div class="results-head">
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" data-view="tree" aria-selected="true">ツリー</button>
+          <button type="button" role="tab" data-view="table" aria-selected="false">一覧</button>
+          <button type="button" role="tab" data-view="external" aria-selected="false">範囲外リンク</button>
+          <button type="button" role="tab" data-view="log" aria-selected="false">ログ</button>
+        </div>
+        <div class="filters">
+          <input id="filterText" type="search" placeholder="URL・タイトルで絞り込み">
+          <select id="filterState" aria-label="状態で絞り込み">
+            <option value="">すべての状態</option>
+            <option value="ok">正常 (2xx)</option>
+            <option value="redirect">リダイレクト</option>
+            <option value="problem">エラー・4xx/5xx</option>
+            <option value="excluded">除外</option>
+            <option value="file">ファイル</option>
+            <option value="pending">未取得</option>
+          </select>
+        </div>
+      </div>
+      <div class="exports">
+        <span class="muted">書き出し:</span>
+        <button type="button" class="small" data-export="xml">sitemap.xml</button>
+        <button type="button" class="small" data-export="csv">CSV</button>
+        <button type="button" class="small" data-export="md">Markdown</button>
+        <button type="button" class="small" data-export="html">HTML</button>
+        <button type="button" class="small" data-export="json">JSON</button>
+        <button type="button" class="small ghost" data-export="copy-md">Markdownをコピー</button>
+      </div>
+      <div id="view-tree" class="view"></div>
+      <div id="view-table" class="view" hidden></div>
+      <div id="view-external" class="view" hidden></div>
+      <div id="view-log" class="view" hidden></div>
+    </section>
+  </main>
+</body>
+</html>

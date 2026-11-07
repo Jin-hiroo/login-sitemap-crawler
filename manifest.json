@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Login Sitemap Crawler",
+  "version": "1.0.0",
+  "description": "ログインが必要なサイトを、ログイン済みのセッションのままクロールしてサイトマップを作成します。",
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  },
+  "action": {
+    "default_title": "このサイトのサイトマップを作成",
+    "default_icon": "icons/icon.svg"
+  },
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "permissions": ["activeTab", "scripting", "storage", "cookies", "webRequest", "webRequestBlocking"],
+  "optional_host_permissions": ["*://*/*"],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "login-sitemap-crawler@jin-hiroo.github.io",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  }
+}

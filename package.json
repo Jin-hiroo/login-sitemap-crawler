@@ -1,0 +1,37 @@
+{
+  "name": "login-sitemap-crawler",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Firefox add-on that crawls a website with your logged-in session and builds a sitemap.",
+  "license": "MIT",
+  "author": "Jin-hiroo",
+  "homepage": "https://github.com/Jin-hiroo/login-sitemap-crawler#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jin-hiroo/login-sitemap-crawler.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Jin-hiroo/login-sitemap-crawler/issues"
+  },
+  "keywords": [
+    "firefox",
+    "firefox-addon",
+    "webextension",
+    "sitemap",
+    "crawler"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test --test-timeout=10000 test/unit.test.mjs",
+    "lint": "web-ext lint --source-dir . --ignore-files 'test' 'test/**' 'node_modules/**' 'package*.json' 'web-ext-artifacts/**' 'docs' 'docs/**'",
+    "build": "web-ext build --source-dir . --overwrite-dest --ignore-files 'test' 'test/**' 'node_modules/**' 'package*.json' 'web-ext-artifacts/**' 'docs' 'docs/**' 'README.md'",
+    "e2e": "node test/e2e/run.mjs"
+  },
+  "devDependencies": {
+    "selenium-webdriver": "^4.51.0",
+    "web-ext": "^10.8.0"
+  }
+}
